@@ -1,0 +1,211 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\geometry{margin=1in}
+
+% Configuration for code snippet highlighting
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstset{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+
+\title{\textbf{Line-by-Line Architectural Breakdown of the Multi-Class EEG Diagnostic Pipeline}}
+\author{\textbf{Computational Neuroscience \& Machine Learning Lab}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+This document provides a rigorous, line-by-line mathematical and functional explanation of the complete Python pipeline executed within the Google Colab environment. The system functions as an automated multi-class end-to-end electroencephalography (EEG) data sourcing, preprocessing, neural network optimization, and patient timeline interpretability framework.
+
+---
+
+\section{Part 1: Environment Setup \& Data Sourcing}
+This partition establishes system paths, imports mathematical and neuro-engineering packages, downloads files securely from public repositories, and validates storage constraints.
+
+\begin{itemize}
+    \item \lstinline|import os| \\
+    Imports Python's built-in file system interaction library to handle directory management across different operational kernels.
+    \item \lstinline|import numpy as np| \\
+    Loads the standard NumPy library for optimized multi-dimensional matrix structures, element-wise linear algebra, and data slicing.
+    \item \lstinline|import torch| \\
+    Imports the core PyTorch engine to assemble tensor mathematical graphs, perform gradient tracking, and handle GPU/CPU processing.
+    \item \lstinline|import torch.nn as nn| \\
+    Exposes functional structural architecture building blocks (e.g., standard convolutions, linear weights, and batch normalizations).
+    \item \lstinline|import torch.nn.functional as F| \\
+    Grants access to activation functions (\lstinline|F.elu|) and dynamic mapping tools (\lstinline|F.softmax|).
+    \item \lstinline|import torch.optim as optim| \\
+    Imports structural backpropagation optimization algorithms, specifically the Adam optimizer configuration.
+    \item \lstinline|from torch.utils.data import DataLoader, TensorDataset| \\
+    Pulls structural matrix bundling helpers to feed training inputs in micro-batches with automated order randomization.
+    \item \lstinline|import mne| \\
+    Imports the medical-grade Neuroelectrophysiology framework to process, filter, and handle native binary European Data Format (\texttt{.edf}) parameters.
+    \item \lstinline|import matplotlib.pyplot as plt| \\
+    Instantiates the structural visualization environment to chart ongoing clinical patient timelines.
+    \item \lstinline|!rm -rf data| \\
+    A Colab system terminal call to delete residual, corrupted, or stale folders from previous runtime executions.
+    \item \lstinline|!mkdir -p data/epilepsy data/anxiety data/phobia data/tic_disorder data/depression| \\
+    Assembles partitioned system subfolders to isolate target clinical datasets cleanly.
+    \item \lstinline|!pip install awscli mne matplotlib --quiet| \\
+    Downloads and updates third-party network libraries into the virtual environment while hiding unnecessary verbose setup messages.
+    \item \lstinline|!aws s3 cp --no-sign-request s3://physionet-open/...| \\
+    Leverages unauthenticated Amazon Web Services CLI flags to stream open-access clinical files from PhysioNet straight to local directories.
+    \item \lstinline|for root, dirs, files in os.walk("data"):| \\
+    Recursively audits every single file nested inside local folders to ensure structural consistency.
+    \item \lstinline|print(f"{fp}: {os.path.getsize(fp)/(1024*1024):.2f} MB")| \\
+    Converts storage bytes into readable Megabyte metrics to verify that data files downloaded completely.
+\end{itemize}
+
+---
+
+\section{Part 2: Standardized Preprocessing Pipeline}
+This layer transforms raw scalp recordings into uniform matrices, applying standard filters, resampling targets, and normalization steps.
+
+\begin{itemize}
+    \item \lstinline|def get_clean_epochs(file_path, label_val):| \\
+    Declares the data-cleaning engine tasked with converting raw recordings into 3D tensors.
+    \item \lstinline|raw = mne.io.read_raw_edf(file_path, preload=True, verbose=False)| \\
+    Loads physical file maps directly into memory cache while silencing non-critical device setup descriptions.
+    \item \lstinline|targets = ['fp1', 'fp2', 'f3', 'f4', 'c3', 'c4', 'p3', 'p4']| \\
+    Establishes the standard international 10-20 layout reference system array to align incoming signals across different clinics.
+    \item \lstinline|clean_ch_name = ch.lower().replace('-', '').replace(' ', '')| \\
+    Strips raw string outputs of spaces and hyphens to consistently match varying channel formats like \texttt{"EEG Fp1-Ref"} or \texttt{"FP1"}.
+    \item \lstinline|match_idx = i; break| \\
+    Logs the precise matching channel location and terminates the scanning sequence immediately to avoid duplicating channel counts.
+    \item \lstinline|data = raw.get_data(picks=indices)| \\
+    Slices across raw voltage timelines to extract data only from the 8 verified 10-20 electrode matches.
+    \item \lstinline|raw_sub = mne.io.RawArray(data, mne.create_info(...))| \\
+    Re-encapsulates the data array into a clean MNE container with uniform metadata flags.
+    \item \lstinline|raw_sub.resample(200, verbose=False)| \\
+    Downsamples the digital sampling rate to 200\,Hz, locking temporal resolution to exactly 200 data tokens per second of recording.
+    \item \lstinline|raw_sub.filter(1, 40, verbose=False)| \\
+    Applies a zero-phase bandpass filter from 1\,Hz to 40\,Hz to isolate brain waves while stripping muscle artifacts and power-line hum.
+    \item \lstinline|window_size = 200 * 5| \\
+    Calculates window parameters for 5-second observations at 200\,Hz, creating consistent blocks of 1,000 temporal samples.
+    \item \lstinline|chunk = (chunk - np.mean(chunk)) / (np.std(chunk) + 1e-6)| \\
+    Executes standard Z-score normalization. Subtracting the mean centers the signal around 0, and dividing by the standard deviation controls signal variance. The constant \lstinline|1e-6| prevents division-by-zero crashes.
+    \item \lstinline|DISEASE_MAP = { ... }| \\
+    Establishes an index translation map to turn raw integer model scores (\lstinline|0| through \lstinline|4|) back into clinical names.
+    \item \lstinline|X_balanced = np.concatenate([arr[:min_count] for arr in X_list], axis=0)| \\
+    Slices and stacks identical sample counts across all 5 groups to ensure the dataset is perfectly balanced across classes during optimization.
+    \item \lstinline|X_tensor = torch.tensor(X_balanced, dtype=torch.float32)| \\
+    Converts standard NumPy float arrays into functional, fast PyTorch floating-point tensors ready for backpropagation.
+\end{itemize}
+
+---
+
+\section{Part 3: MultiClassEEGNet Architecture}
+This block implements the neural network topology, using separated convolutions to capture temporal frequency and spatial patterns sequentially.
+
+\begin{itemize}
+    \item \lstinline|class MultiClassEEGNet(nn.Module):| \\
+    Instantiates the model class, inheriting foundational graph properties from the standard PyTorch base module.
+    \item \lstinline|self.conv1 = nn.Conv2d(1, 16, (1, 64), padding=(0, 32), bias=False)| \\
+    Applies a temporal convolution across 64 steps using 16 separate feature fields, functioning as a bank of adjustable bandpass filters.
+    \item \lstinline|self.batchnorm1 = nn.BatchNorm2d(16)| \\
+    Normalizes internal layers per batch, speeding up training and preventing early training instabilities.
+    \item \lstinline|self.depthwise = nn.Conv2d(16, 32, (n_channels, 1), groups=16, bias=False)| \\
+    Executes a spatial depthwise convolution. By setting \lstinline|groups=16| across all 8 channels, it maps phase patterns across your electrodes at specific snapshot moments.
+    \item \lstinline|self.pooling1 = nn.AvgPool2d((1, 4))| \\
+    Downsamples features across time steps using average pooling, helping the model ignore minor shifts and temporal noise.
+    \item \lstinline|self.separable = nn.Conv2d(32, 32, (1, 16), padding=(0, 8), groups=32, bias=False)| \\
+    Applies a separable convolution to merge spatial topologies and temporal metrics into highly concentrated features.
+    \item \lstinline|self.flatten = nn.Flatten()| \\
+    Collapses multi-dimensional matrix feature maps into single flat vector lines.
+    \item \lstinline|flat_size = self._get_sequential_features(mock_input)| \\
+    Passes a temporary dummy tensor through the layers to calculate the exact shape of your flattened layer dynamically.
+    \item \lstinline|self.fc = nn.Linear(flat_size, n_classes)| \\
+    Builds the final fully connected classification layer, mapping abstract features directly to your 5 target classes.
+    \item \lstinline|x = x.unsqueeze(1)| \\
+    Inserts a single dummy tracking layer at dimension index 1, formatting raw arrays into \lstinline|(Batch, 1, Channels, Time)| to satisfy standard 2D convolution formats.
+\end{itemize}
+
+---
+
+\section{Part 4: Training Engine Setup}
+This section configures the core training components, optimizing model parameters via cross-entropy loss tracking.
+
+\begin{itemize}
+    \item \lstinline|dataset = TensorDataset(X_tensor, y_tensor)| \\
+    Combines raw data inputs and matching ground-truth target indices into a single, clean PyTorch dataset.
+    \item \lstinline|loader = DataLoader(dataset, batch_size=16, shuffle=True)| \\
+    Creates an optimization stream that feeds data in steps of 16 chunks while randomizing order to mix the conditions during training.
+    \item \lstinline|optimizer = optim.Adam(model.parameters(), lr=0.001)| \\
+    Instantiates the Adam optimizer with a learning rate of 0.001 to update the network weights based on the calculated errors.
+    \item \lstinline|criterion = nn.CrossEntropyLoss()| \\
+    Establishes log-loss math to compare model distributions against true one-hot values.
+    \item \lstinline|model.train()| \\
+    Sets the network status to training mode, enabling standard dropout and active batch tracking adjustments.
+    \item \lstinline|optimizer.zero_grad()| \\
+    Clears historical error residues inside gradient tracking buckets before starting a new step.
+    \item \lstinline|loss.backward()| \\
+    Triggers backpropagation, passing errors in reverse through every weight configuration in the network.
+    \item \lstinline|optimizer.step()| \\
+    Adjusts every connection weight across the network based on the updates computed by backpropagation.
+\end{itemize}
+
+---
+
+\section{Part 5: Timeline Analysis \& Visualizations}
+This segment implements model testing loops, identifies pattern-matching template signals, and renders real-time window comparisons.
+
+\begin{itemize}
+    \item \lstinline|model.eval()| \\
+    Switches the model to testing mode, locking active parameters and batch normalization stats to ensure consistent predictions.
+    \item \lstinline|with torch.no_grad():| \\
+    Disables internal gradient calculations to save memory and maximize processing speeds during evaluation.
+    \item \lstinline|if temp_probs[target_label_to_inspect] > highest_prob_val:| \\
+    Scans through every interval to isolate the single chunk that the network scored with the absolute highest confidence for the target disease.
+    \item \lstinline|template_signal_window = X_balanced[full_idx]| \\
+    Saves the identified highest-confidence signal segment to act as an archetypal reference template for visualization.
+    \item \lstinline|probabilities = F.softmax(raw_logits, dim=1).squeeze(0).numpy()| \\
+    Normalizes raw scores (logits) into true percentages totaling 100\% and converts the result into a clean NumPy array.
+    \item \lstinline|is_suspicious = (predicted_class == target_label_to_inspect) or (target_disease_prob > 0.01)| \\
+    Flags an interval if it's the winner, or if its calculated probability is greater than 1\%—ensuring subtle traces are captured.
+    \item \lstinline|plt.figure(figsize=(12, 3.5))| \\
+    Creates a wide Matplotlib chart window to render comparative signal waves side-by-side.
+    \item \lstinline|plt.plot(time_axis, chunk[channel_to_plot], color='royalblue')| \\
+    Plots the actual signal from the patient's window in blue over a 5-second timeline.
+    \item \lstinline|plt.plot(time_axis, template_signal_window[channel_to_plot], color='crimson', linestyle='--')| \\
+    Overlays a dashed red wave next to the patient's signal, showing what a high-probability pattern of that target condition looks like.
+\end{itemize}
+
+---
+
+\section{Part 6: Global Whole-EEG Record Summary}
+This final block averages raw logit vectors across the total session length to output global metric matrices.
+
+\begin{itemize}
+    \item \lstinline|mean_logits = np.mean(all_patient_logits, axis=0)| \\
+    Averages the model's raw logic scores (logits) across every single 5-second window in the patient's recording to capture global trends.
+    \item \lstinline|global_probabilities = np.exp(mean_logits) / np.sum(np.exp(mean_logits))| \\
+    Applies manual Softmax calculation on the consolidated logits to determine a stable prediction for the entire file.
+    \item \lstinline|print(f"Overall Consolidated File Prediction: {DISEASE_MAP[global_predicted_class]}")| \\
+    Prints the definitive diagnostic conclusion for the patient's global recording session.
+\end{itemize}
+
+\end{document}

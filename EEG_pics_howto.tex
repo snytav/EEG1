@@ -1,0 +1,48 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\geometry{margin=1in}
+
+\title{Detecting Neurological Conditions in EEG using Deep Learning: A Technical Workflow}
+\author{EEG Analysis Pipeline Documentation}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Data Acquisition}
+To ensure clinical relevance, we utilized two distinct open-access databases. Due to the high dimensionality and varied hosting environments, the \textbf{AWS Command Line Interface (CLI)} was employed for robust file retrieval from the \textit{physionet-open} S3 buckets.
+
+\section{Signal Preprocessing and Alignment}
+A critical challenge in medical AI is the heterogeneity of recording hardware. Our pipeline standardizes these inputs through:
+\begin{itemize}
+    \item \textbf{Channel Synchronization:} Extracts eight 10-20 system electrodes (\textit{Fp1, Fp2, F3, F4, C3, C4, P3, P4}) using case-insensitive mapping.
+    \item \textbf{Resampling \& Filtering:} Downsampling to 200 Hz and applying a 1--40 Hz bandpass filter.
+    \item \textbf{Segmentation:} Slicing continuous data into 5-second windows (1000 time-points).
+\end{itemize}
+
+\section{The Mechanics of EEGNet}
+Unlike standard CNNs designed for images, \textbf{EEGNet} is optimized for the unique structure of brain signals. It operates through three specialized stages:
+\begin{enumerate}
+    \item \textbf{Temporal Convolution:} The first layer uses a long 1D kernel to learn frequency-based filters. This allows the model to identify specific rhythms like Alpha (8-13Hz) or Beta (13-30Hz) directly from the raw time-series.
+    \item \textbf{Depthwise Convolution:} This layer connects all temporal filters but operates across the electrode dimension. It learns \textit{spatial filters}, identifying which parts of the brain (e.g., frontal vs. parietal) are communicating or showing abnormal synchronized activity.
+    \item \textbf{Separable Convolution:} This final stage reduces the number of parameters while summarizing the combined temporal and spatial information, making the model lightweight and less likely to overfit to a single patient's noise.
+\end{enumerate}
+
+\section{Neurophysiological Overlap: Depression vs. Panic}
+When an ``unidentified'' depression record is fed into a model trained on panic/anxiety, it often triggers an anxiety classification. This is due to several shared electrophysiological signatures:
+\begin{itemize}
+    \item \textbf{Frontal Alpha Asymmetry (FAA):} Both depression and anxiety often show an imbalance in Alpha power between the left and right frontal lobes, reflecting emotional dysregulation.
+    \item \textbf{Increased Beta Activity:} High-frequency Beta waves (13-30 Hz) are a hallmark of cortical arousal. While dominant in panic attacks, they are also frequently elevated in patients with agitated depression or co-morbid anxiety.
+    \item \textbf{Theta/Beta Ratios:} Alterations in the ratio of slow (Theta) to fast (Beta) waves are common in both conditions, often representing a breakdown in the brain's "top-down" emotional control.
+\end{itemize}
+
+\section{Unidentified Patient Inference}
+The model identifies these shared features and outputs a probability score. If a depression patient shows high similarity to the anxiety training set, the model provides a confidence percentage. If the score is near 50/50, the system flags the patient as an \textit{Out-of-Distribution} (OOD) sample, indicating a condition that does not strictly match the known seizure or panic categories.
+
+\end{document}
